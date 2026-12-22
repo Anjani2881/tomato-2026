@@ -7,24 +7,31 @@ One Node.js server, one Postgres database. The queue also lives in Postgres.
 ## System
 
 ```mermaid
-flowchart LR
-    C[Customer] & R[Restaurant] & D[Rider] --> API
+flowchart TB
+    R[Restaurant] -->|order status| API
     P[Payment provider] -->|signed webhook| API
+    C[Customer] -->|place order| API
+    D[Rider] -->|ping every 5s| LOC
 
     subgraph Server[Node.js server]
-        API[Order API]
+        API[Order API and AI support]
         LOC[Location ingest]
         W[Dispatch worker]
         RT[Live tracking]
-        AI[AI support]
     end
 
-    D -->|ping every 5s| LOC
-    API -->|order READY| Q[(Job queue)]
+    API -->|order READY| Q
     Q --> W
-    API & LOC & W & AI <--> DB[(Postgres + PostGIS)]
-    API & LOC & W -->|events| RT
-    RT -->|SSE: location, status, ETA| C
+    LOC --> DB
+
+    subgraph PG[Postgres]
+        Q[(Job queue)]
+        DB[(Orders, offers, locations)]
+    end
+
+    W -->|nearest rider, offer| DB
+    DB -->|status, location, ETA| RT
+    RT -->|SSE| C2[Customer]
 ```
 
 ## Order states

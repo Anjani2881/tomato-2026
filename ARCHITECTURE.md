@@ -22,6 +22,7 @@ flowchart TB
 
     API -->|order READY| Q
     Q --> W
+    API -->|save order| DB
     LOC --> DB
 
     subgraph PG[Postgres]

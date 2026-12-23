@@ -20,7 +20,7 @@ Rule for every day: one branch per feature, a PR into `main`, then read every li
 - [x] Database schema and migrations
 - [x] JWT login, four roles, validation, one error format (M1)
 - [x] `POST /api/eval/actors`, enabled by an env flag
-- [ ] Create order with `Idempotency-Key`; legal status changes only (M2)
+- [x] Create order with `Idempotency-Key`; legal status changes only (M2)
 - [ ] Signed payment webhook; reject forged and replayed events (M6)
 - [ ] First deploy, so hosting problems show up early
 

@@ -1,0 +1,31 @@
+import pg from 'pg';
+
+export function createPool(databaseUrl: string): pg.Pool {
+  const pool = new pg.Pool({ connectionString: databaseUrl, max: 10 });
+  // Without this, losing an idle connection would crash the server.
+  pool.on('error', (error) => console.error('Idle database connection failed:', error.message));
+  return pool;
+}
+
+// Runs the work in one transaction: everything is saved, or nothing is.
+export async function inTransaction<T>(
+  pool: pg.Pool,
+  work: (client: pg.PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    client.release();
+    return result;
+  } catch (error) {
+    // If even the rollback fails, the connection is broken: drop it from the pool.
+    const rollbackError = await client.query('ROLLBACK').then(
+      () => undefined,
+      (e: Error) => e,
+    );
+    client.release(rollbackError);
+    throw error;
+  }
+}

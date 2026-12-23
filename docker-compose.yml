@@ -1,0 +1,15 @@
+# Local Postgres with PostGIS, for development and tests.
+name: tomato-live
+services:
+  db:
+    image: imresamu/postgis:17-3.5 # same as postgis/postgis, but also built for Apple Silicon
+    environment:
+      POSTGRES_USER: tomato
+      POSTGRES_PASSWORD: tomato
+      POSTGRES_DB: tomato
+    ports:
+      - '127.0.0.1:54329:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U tomato']
+      interval: 2s
+      retries: 30

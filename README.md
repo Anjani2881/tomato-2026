@@ -22,13 +22,14 @@ Then open http://localhost:3000/docs for the API docs.
 | Command | What it does |
 |---|---|
 | `npm run db` | Start the local database |
+| `npm run migrate` | Apply new database changes |
 | `npm run seed` | Create one demo login per role |
 | `npm run dev` | Start the server and restart it on changes |
 | `npm start` | Start the server |
 | `npm run typecheck` | Check types |
 | `npm test` | Run the tests (needs the local database) |
 
-Database changes in `migrations/` are applied when the server starts.
+Database changes live in [migrations/](migrations/README.md). They also run when the server starts.
 
 ## Demo logins
 

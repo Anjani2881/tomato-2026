@@ -19,7 +19,11 @@ const codeByStatus: Record<number, string> = {
   415: 'UNSUPPORTED_MEDIA_TYPE',
 };
 
+// Postgres cannot store the null character, and says so with these codes.
+const badTextCodes = ['22021', '22P05'];
+
 interface HttpError extends Error {
+  code?: string;
   statusCode?: number;
   validation?: { instancePath: string; message?: string }[];
   validationContext?: string;
@@ -40,6 +44,12 @@ export function registerErrorHandlers(app: FastifyInstance) {
       return reply
         .code(400)
         .send({ error: { code: 'VALIDATION_ERROR', message: 'Request is not valid', details } });
+    }
+
+    if (badTextCodes.includes(error.code ?? '')) {
+      return reply
+        .code(400)
+        .send({ error: { code: 'BAD_REQUEST', message: 'Text contains a null character' } });
     }
 
     const status = error.statusCode ?? 500;

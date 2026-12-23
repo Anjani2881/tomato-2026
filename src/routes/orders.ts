@@ -26,6 +26,7 @@ const orderSchema = {
     id: { type: 'string' },
     status: { type: 'string', enum: ORDER_STATUSES },
     total: { type: 'number' },
+    paid: { type: 'boolean' },
     items: itemsSchema,
     customer_id: { type: 'string' },
     restaurant_id: { type: 'string' },
@@ -103,6 +104,7 @@ export async function orderRoutes(app: FastifyInstance, { pool }: { pool: pg.Poo
         summary: 'Move an order to its next status',
         description:
           'PLACED → ACCEPTED → READY (restaurant) → PICKED_UP → DELIVERED (assigned rider). ' +
+          'An order must be paid for before it can be ACCEPTED. ' +
           'The customer or restaurant can cancel until the food is READY.',
         security: bearerAuth,
         params: orderIdParams,

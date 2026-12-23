@@ -7,6 +7,7 @@ import type { Config } from './config.ts';
 import { registerErrorHandlers } from './errors.ts';
 import { authRoutes } from './routes/auth.ts';
 import { evalRoutes } from './routes/eval.ts';
+import { orderRoutes } from './routes/orders.ts';
 
 // Builds the app without opening a port, so tests can call it directly.
 export async function buildApp(config: Config, pool: pg.Pool, options: FastifyServerOptions = {}) {
@@ -57,6 +58,7 @@ export async function buildApp(config: Config, pool: pg.Pool, options: FastifySe
   );
 
   await app.register(authRoutes, { pool });
+  await app.register(orderRoutes, { pool });
   if (config.evalEnabled) await app.register(evalRoutes, { pool });
 
   return app;

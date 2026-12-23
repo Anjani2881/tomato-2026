@@ -11,7 +11,7 @@ Needs Node.js 24 or newer, and Docker for the local database.
 
 ```bash
 npm install
-cp .env.example .env   # then fill in JWT_SECRET and DEMO_PASSWORD
+cp .env.example .env   # then fill in the empty values
 npm run db
 npm run seed
 npm run dev
@@ -22,13 +22,14 @@ Then open http://localhost:3000/docs for the API docs.
 | Command | What it does |
 |---|---|
 | `npm run db` | Start the local database |
+| `npm run migrate` | Apply new database changes |
 | `npm run seed` | Create one demo login per role |
 | `npm run dev` | Start the server and restart it on changes |
 | `npm start` | Start the server |
 | `npm run typecheck` | Check types |
 | `npm test` | Run the tests (needs the local database) |
 
-Database changes in `migrations/` are applied when the server starts.
+Database changes live in [migrations/](migrations/README.md). They also run when the server starts.
 
 ## Demo logins
 
@@ -44,7 +45,7 @@ Database changes in `migrations/` are applied when the server starts.
 | M3 Rider locations | Not started |
 | M4 Dispatch | Not started |
 | M5 Live tracking | Not started |
-| M6 Payments | Not started |
+| M6 Payment webhook | Done |
 | M7 AI support | Not started |
 
 ## AI usage log
@@ -52,4 +53,4 @@ Database changes in `migrations/` are applied when the server starts.
 | Date | Tool | Used for |
 |---|---|---|
 | 22 Dec | Claude Code | Drafted the plan, architecture diagrams, project skeleton and first tests |
-| 23 Dec | Claude Code | Wrote the database setup, login and roles, test actors, orders and their tests |
+| 23 Dec | Claude Code | Wrote the database setup, login and roles, test actors, orders, payment webhook and their tests |

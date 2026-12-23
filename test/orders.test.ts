@@ -45,7 +45,7 @@ function setStatus(id: string, status: string, as: Actor) {
 // Puts an order straight into a status, to test what can happen next.
 async function orderIn(status: OrderStatus): Promise<string> {
   const { id } = (await placeOrder()).json();
-  await pool.query('UPDATE orders SET status = $2, rider_id = $3 WHERE id = $1', [
+  await pool.query('UPDATE orders SET status = $2, rider_id = $3, paid_at = now() WHERE id = $1', [
     id,
     status,
     rider.id,
@@ -113,6 +113,8 @@ test('bad orders are rejected', async () => {
   expect((await placeOrder({ items: [] })).statusCode).toBe(400);
   expect((await placeOrder({ items: [{ ...items[0], quantity: -1 }] })).statusCode).toBe(400);
   expect((await placeOrder({ dropoff: { lat: 200, lng: 0 } })).statusCode).toBe(400);
+  expect((await placeOrder({ items: [{ ...items[0], name: 'a\0b' }] })).statusCode).toBe(400);
+  expect((await placeOrder({}, 'a\0b')).statusCode).toBe(400);
   // A customer's id is a real user, but not a restaurant.
   expect((await placeOrder({ restaurant_id: customer.id })).statusCode).toBe(404);
   expect((await placeOrder({}, randomUUID(), rider)).statusCode).toBe(403);
@@ -174,6 +176,7 @@ test('an admin can make legal changes only', async () => {
   };
   admin.token = app.jwt.sign({ id: admin.id, role: 'admin' });
   const { id } = (await placeOrder()).json();
+  await pool.query('UPDATE orders SET paid_at = now() WHERE id = $1', [id]);
 
   expect((await setStatus(id, 'DELIVERED', admin)).statusCode).toBe(409);
   expect((await setStatus(id, 'ACCEPTED', admin)).statusCode).toBe(200);

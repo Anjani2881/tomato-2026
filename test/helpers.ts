@@ -11,6 +11,7 @@ export const testConfig: Config = {
   port: 0,
   databaseUrl: testDatabaseUrl,
   jwtSecret: 'only-used-in-tests-only-used-in-tests',
+  paymentWebhookSecret: 'whsec_only_used_in_tests',
   evalEnabled: true,
 };
 

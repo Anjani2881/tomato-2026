@@ -2,6 +2,7 @@ export interface Config {
   port: number;
   databaseUrl: string;
   jwtSecret: string;
+  paymentWebhookSecret: string;
   evalEnabled: boolean;
 }
 
@@ -20,6 +21,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port,
     databaseUrl: required(env, 'DATABASE_URL'),
     jwtSecret,
+    paymentWebhookSecret: required(env, 'PAYMENT_WEBHOOK_SECRET'),
     evalEnabled: env.EVAL_ENABLED === 'true',
   };
 }

@@ -37,7 +37,7 @@ export function checkAccess(order: OrderPeople, user: TokenUser) {
 }
 
 export function checkTransition(
-  order: { status: OrderStatus; rider_id: string | null },
+  order: { status: OrderStatus; rider_id: string | null; paid: boolean },
   next: OrderStatus,
   role: Role,
 ) {
@@ -51,6 +51,9 @@ export function checkTransition(
   }
   if (role !== 'admin' && !allowedRoles.includes(role)) {
     throw new AppError(403, 'FORBIDDEN', `A ${role} cannot set an order to ${next}`);
+  }
+  if (next === 'ACCEPTED' && !order.paid) {
+    throw new AppError(409, 'NOT_PAID', 'This order has not been paid for yet');
   }
   if (next === 'PICKED_UP' && !order.rider_id) {
     throw new AppError(409, 'NO_RIDER', 'No rider is assigned to this order yet');

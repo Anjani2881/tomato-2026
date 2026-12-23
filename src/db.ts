@@ -1,7 +1,14 @@
 import pg from 'pg';
 
 export function createPool(databaseUrl: string): pg.Pool {
-  const pool = new pg.Pool({ connectionString: databaseUrl, max: 10 });
+  const pool = new pg.Pool({
+    connectionString: databaseUrl,
+    max: 10,
+    // Our tables are in "public" and PostGIS is in "extensions". Look in both.
+    onConnect: async (client) => {
+      await client.query('SET search_path TO public, extensions');
+    },
+  });
   // Without this, losing an idle connection would crash the server.
   pool.on('error', (error) => console.error('Idle database connection failed:', error.message));
   return pool;

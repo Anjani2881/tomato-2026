@@ -1,4 +1,7 @@
-CREATE EXTENSION IF NOT EXISTS postgis;
+-- Supabase keeps extensions out of "public", where it locks every new table.
+-- PostGIS adds a table we don't own, so installing it in "public" would fail.
+CREATE SCHEMA IF NOT EXISTS extensions;
+CREATE EXTENSION IF NOT EXISTS postgis SCHEMA extensions;
 
 CREATE TABLE users (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),

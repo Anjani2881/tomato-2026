@@ -7,11 +7,13 @@ Order dispatch and live tracking backend for a food delivery service.
 
 ## Run it
 
-Needs Node.js 24 or newer.
+Needs Node.js 24 or newer, and Docker for the local database.
 
 ```bash
 npm install
-cp .env.example .env
+cp .env.example .env   # then fill in JWT_SECRET and DEMO_PASSWORD
+npm run db
+npm run seed
 npm run dev
 ```
 
@@ -19,17 +21,35 @@ Then open http://localhost:3000/docs for the API docs.
 
 | Command | What it does |
 |---|---|
+| `npm run db` | Start the local database |
+| `npm run seed` | Create one demo login per role |
 | `npm run dev` | Start the server and restart it on changes |
 | `npm start` | Start the server |
 | `npm run typecheck` | Check types |
-| `npm test` | Run the tests |
+| `npm test` | Run the tests (needs the local database) |
+
+Database changes in `migrations/` are applied when the server starts.
+
+## Demo logins
+
+`customer@tomato.example`, `restaurant@tomato.example`, `rider@tomato.example` and
+`admin@tomato.example`, all with the password set in `DEMO_PASSWORD`.
 
 ## Status
 
-Project setup only. No order, rider or payment features yet.
+| Feature | Status |
+|---|---|
+| M1 Login, roles, validation, errors | Done |
+| M2 Orders | Not started |
+| M3 Rider locations | Not started |
+| M4 Dispatch | Not started |
+| M5 Live tracking | Not started |
+| M6 Payments | Not started |
+| M7 AI support | Not started |
 
 ## AI usage log
 
 | Date | Tool | Used for |
 |---|---|---|
 | 22 Dec | Claude Code | Drafted the plan, architecture diagrams, project skeleton and first tests |
+| 23 Dec | Claude Code | Wrote the database setup, login and roles, test actors and their tests |

@@ -2,6 +2,7 @@ import { buildApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { createPool } from './db.ts';
 import { startWorker } from './dispatch/worker.ts';
+import { keepAwake } from './keep-awake.ts';
 import { migrate } from './migrate.ts';
 
 const config = loadConfig();
@@ -12,7 +13,12 @@ const applied = await migrate(pool);
 app.log.info({ applied }, 'database is up to date');
 
 const stopWorker = startWorker(pool, (error) => app.log.error(error, 'dispatch failed'));
+// Render sets this to the public address of the server. It is not set locally.
+const publicUrl = process.env.RENDER_EXTERNAL_URL;
+const stopKeepAwake =
+  publicUrl && keepAwake(publicUrl, (error) => app.log.warn(error, 'keep-awake call failed'));
 app.addHook('onClose', async () => {
+  if (stopKeepAwake) stopKeepAwake();
   await stopWorker();
   await pool.end();
 });

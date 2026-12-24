@@ -1,7 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type pg from 'pg';
 import { dispatchNext } from './dispatch.ts';
-import { hasDueJob } from './queue.ts';
 
 const PARALLEL = 4;
 const CHECK_EVERY_MS = 1000;
@@ -23,8 +22,8 @@ export function startWorker(pool: pg.Pool, onError: (error: unknown) => void) {
   async function loop() {
     while (running) {
       // One small query while there is nothing to do, several workers when there is.
-      const due = await hasDueJob(pool).catch(onError);
-      if (due) await Promise.all(Array.from({ length: PARALLEL }, handleDueJobs));
+      const found = await dispatchNext(pool).catch(onError);
+      if (found) await Promise.all(Array.from({ length: PARALLEL }, handleDueJobs));
       await sleep(CHECK_EVERY_MS);
     }
   }

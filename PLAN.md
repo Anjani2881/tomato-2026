@@ -22,7 +22,7 @@ Rule for every day: one branch per feature, a PR into `main`, then read every li
 - [x] `POST /api/eval/actors`, enabled by an env flag
 - [x] Create order with `Idempotency-Key`; legal status changes only (M2)
 - [x] Signed payment webhook; reject forged and replayed events (M6)
-- [ ] First deploy, so hosting problems show up early
+- [x] First deploy, so hosting problems show up early
 
 ## 24 Dec: riders and dispatch
 - [x] Location pings, nearest-rider search, offline after 60 seconds (M3)

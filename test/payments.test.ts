@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type pg from 'pg';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { sign } from '../src/payments/signature.ts';
@@ -117,6 +118,23 @@ test('the same event sent 10 times at once is processed once', async () => {
     [order.id],
   );
   expect(rows[0].saved).toBe(1);
+});
+
+test('two copies of an event that overlap are processed once', async () => {
+  const order = await placeOrder();
+  const event = payment(order);
+
+  // Hold the order, so both copies are certainly in progress together.
+  const other = await pool.connect();
+  await other.query('BEGIN');
+  await other.query('SELECT 1 FROM orders WHERE id = $1 FOR UPDATE', [order.id]);
+  const sending = Promise.all([send(event), send(event)]);
+  await sleep(100);
+  await other.query('COMMIT');
+  other.release();
+
+  const statuses = (await sending).map((r) => r.json().status);
+  expect(statuses.sort()).toEqual(['duplicate', 'processed']);
 });
 
 test('a wrong amount does not pay for the order, and a corrected event still can', async () => {

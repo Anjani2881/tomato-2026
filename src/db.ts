@@ -1,9 +1,14 @@
 import pg from 'pg';
 
 export function createPool(databaseUrl: string): pg.Pool {
+  // Supabase's transaction mode (port 6543) shares its connections between queries,
+  // so we can open many. Its session mode allows 15 in total.
+  const sharesConnections = new URL(databaseUrl).port === '6543';
   const pool = new pg.Pool({
     connectionString: databaseUrl,
-    max: 10,
+    max: sharesConnections ? 40 : 10,
+    // Opening a connection takes several trips to the database, so keep them for a while.
+    idleTimeoutMillis: 5 * 60 * 1000,
     // Our tables are in "public" and PostGIS is in "extensions". Look in both.
     onConnect: async (client) => {
       await client.query('SET search_path TO public, extensions');

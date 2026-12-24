@@ -91,6 +91,23 @@ again after 2 seconds, then less often, and gives up after 30 minutes.
 
 Locks are always taken in one sequence, order then rider, so two requests cannot wait on each other forever.
 
+### Why dispatch is written in SQL
+
+The server is in Singapore and the database is in Tokyo, about 80 ms apart. Dispatching an order took 9 trips,
+and accepting one took 8, holding locks and a connection all that time. Both are now
+[database functions](migrations/006_dispatch_functions.sql) with the same steps, in one trip.
+
+Changing a status takes two trips and no lock in between: read the order, then update it only if its status
+is still the one that was read. If another request got there first, check again.
+
+Measured with an 80 ms delay, 100 riders and 100 orders in 40 seconds:
+
+| | Before | After |
+|---|---|---|
+| Orders delivered in the test | 58 | 100 |
+| Typical wait for an offer | 29 s | 0.9 s |
+| Accepting an offer | 1.9 s | 0.16 s |
+
 ### How location writes scale
 
 Each ping replaces one row, so the table has one row per rider and never grows. It is also `UNLOGGED`:
@@ -161,4 +178,5 @@ erDiagram
 | Stop looking for a rider after 30 minutes | Old orders don't take riders from new ones | Someone must handle those orders by hand |
 | SSE, not WebSocket | Tracking is one-way and works over plain HTTP | Clients can't send on the same connection |
 | Free hosting, kept awake by regular calls | Costs nothing, and dispatch keeps running | If it ever does stop, waking up takes about a minute |
+| Dispatch in database functions | One trip, so locks are held for a moment | The logic is in SQL, and changing it needs a migration |
 | One server | Simple to deploy and explain | Live events need a shared channel before adding a second server |

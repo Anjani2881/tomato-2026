@@ -9,6 +9,7 @@ import { authRoutes } from './routes/auth.ts';
 import { evalRoutes } from './routes/eval.ts';
 import { orderRoutes } from './routes/orders.ts';
 import { paymentRoutes } from './routes/payments.ts';
+import { riderRoutes } from './routes/riders.ts';
 
 // Builds the app without opening a port, so tests can call it directly.
 export async function buildApp(config: Config, pool: pg.Pool, options: FastifyServerOptions = {}) {
@@ -61,6 +62,7 @@ export async function buildApp(config: Config, pool: pg.Pool, options: FastifySe
   await app.register(authRoutes, { pool });
   await app.register(orderRoutes, { pool });
   await app.register(paymentRoutes, { pool, webhookSecret: config.paymentWebhookSecret });
+  await app.register(riderRoutes, { pool });
   if (config.evalEnabled) await app.register(evalRoutes, { pool });
 
   return app;

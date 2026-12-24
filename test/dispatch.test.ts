@@ -208,6 +208,31 @@ test('race: many workers never offer a rider more than they can carry', async ()
   expect(new Set(offers.flat().map((offer) => offer.order_id)).size).toBe(4);
 });
 
+test('race: a worker that had to wait for a rider sees that they are now full', async () => {
+  const town = newTown();
+  const restaurant = await addUser('restaurant', town);
+  const rider = await addRider(town, 1);
+  const [one, two] = [await readyOrder(restaurant, town), await readyOrder(restaurant, town)];
+  await pool.query(`UPDATE dispatch_jobs SET run_at = now() + interval '1 hour' WHERE order_id = $1`, [one]);
+
+  // Act as another worker that is halfway through offering order one to this rider.
+  const worker = await pool.connect();
+  await worker.query('BEGIN');
+  await worker.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [rider.id]);
+  const dispatching = runDueJobs(); // Picks the same rider for order two, then waits.
+  await sleep(100);
+  await worker.query(
+    `INSERT INTO offers (order_id, rider_id, expires_at) VALUES ($1, $2, now() + interval '30 seconds')`,
+    [one, rider.id],
+  );
+  await worker.query('COMMIT');
+  worker.release();
+  await dispatching;
+
+  expect((await offersOf(rider)).map((offer) => offer.order_id)).toEqual([one]);
+  expect(await riderOf(two)).toBeNull();
+});
+
 test('race: accepting 6 offers at once never goes over capacity', async () => {
   const town = newTown();
   const restaurant = await addUser('restaurant', town);

@@ -7,10 +7,11 @@ Every database change is a `.sql` file in this folder.
 | `001_users.sql` | PostGIS and users |
 | `002_orders.sql` | Orders and their history |
 | `003_payments.sql` | Payments |
+| `004_rider_locations.sql` | Last position of each rider |
 
 ## Add a change
 
-1. Create the next numbered file, such as `004_rider_locations.sql`.
+1. Create the next numbered file, such as `006_ratings.sql`.
 2. Run `npm run migrate`, or just start the server.
 
 Never edit a file that has already run on a shared database. It won't run again, so add a new file instead.

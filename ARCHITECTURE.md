@@ -2,7 +2,7 @@
 
 One Node.js server, one Postgres database. The queue also lives in Postgres.
 
-> Status: design. Features are built from 23 Dec; see [PLAN.md](PLAN.md).
+> Built so far: orders, payments, rider locations and dispatch. Live tracking and AI support are still design; see [PLAN.md](PLAN.md).
 
 ## System
 
@@ -75,6 +75,29 @@ sequenceDiagram
     W->>DB: expire offer, try next rider
 ```
 
+The nearest rider is one who pinged in the last 60 seconds, is within 5 km of the restaurant and has
+space. Offers they have not answered yet count as space used. If nobody is free, the worker looks
+again after 2 seconds, then less often, and gives up after 30 minutes.
+
+### How double assignment is prevented
+
+| Risk | What stops it |
+|---|---|
+| Two workers take the same order | `FOR UPDATE SKIP LOCKED`: each job is held by one worker |
+| A rider accepts just as the offer times out | Both lock the order first, so one finishes before the other starts |
+| A rider accepts too late | The deadline is checked again after getting the lock: `409 OFFER_EXPIRED` |
+| A rider accepts many orders at once | Each accept locks the rider, then counts their orders: `409 RIDER_FULL` |
+| A bug in the code above | A unique index allows only one open or accepted offer per order |
+
+Locks are always taken in one sequence, order then rider, so two requests cannot wait on each other forever.
+
+### How location writes scale
+
+Each ping replaces one row, so the table has one row per rider and never grows. It is also `UNLOGGED`:
+Postgres skips the crash log, which makes writes cheaper. After a database crash the table is empty until
+the next pings arrive, 5 seconds later. The next step would be to collect pings in memory and save them
+in one query every second, and after that to move positions to Redis.
+
 ## Data model
 
 ```mermaid
@@ -82,6 +105,7 @@ erDiagram
     USERS ||--o{ ORDERS : places
     USERS ||--o| RIDER_LOCATIONS : "last position"
     ORDERS ||--o{ OFFERS : "offered to riders"
+    ORDERS ||--o| DISPATCH_JOBS : "waiting for a rider"
     USERS ||--o{ OFFERS : receives
     ORDERS ||--o{ PAYMENT_EVENTS : "paid by"
     ORDERS ||--o{ ORDER_EVENTS : history
@@ -112,6 +136,10 @@ erDiagram
         text status
         timestamptz expires_at
     }
+    DISPATCH_JOBS {
+        uuid order_id PK
+        timestamptz run_at "when to look next"
+    }
     PAYMENT_EVENTS {
         text id PK "blocks replays"
         uuid order_id FK
@@ -129,5 +157,7 @@ erDiagram
 |---|---|---|
 | Postgres for data and queue | One system to run; row locks prevent double assignment | Slower than Redis at very high ping rates |
 | Keep only each rider's last position | One small row per rider, fast nearest search | No route history |
+| Workers check the queue every half second | Simple, and nothing is missed after a restart | Up to half a second of delay |
+| Stop looking for a rider after 30 minutes | Old orders don't take riders from new ones | Someone must handle those orders by hand |
 | SSE, not WebSocket | Tracking is one-way and works over plain HTTP | Clients can't send on the same connection |
 | One server | Simple to deploy and explain | Live events need a shared channel before adding a second server |

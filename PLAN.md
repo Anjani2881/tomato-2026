@@ -25,11 +25,11 @@ Rule for every day: one branch per feature, a PR into `main`, then read every li
 - [ ] First deploy, so hosting problems show up early
 
 ## 24 Dec: riders and dispatch
-- [ ] Location pings, nearest-rider search, offline after 60 seconds (M3)
-- [ ] Dispatch worker: offer, 30-second timeout, next rider (M4)
-- [ ] Accept an offer safely under parallel requests (M4)
-- [ ] Retry orders that have no free rider
-- [ ] Integration tests for dispatch races (G1)
+- [x] Location pings, nearest-rider search, offline after 60 seconds (M3)
+- [x] Dispatch worker: offer, 30-second timeout, next rider (M4)
+- [x] Accept an offer safely under parallel requests (M4)
+- [x] Retry orders that have no free rider
+- [x] Integration tests for dispatch races (G1)
 
 ## 25 Dec: tracking and support
 - [ ] Live order tracking over SSE, with ETA (M5)

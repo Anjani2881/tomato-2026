@@ -20,7 +20,7 @@ const itemsSchema = {
   },
 } as const;
 
-const orderSchema = {
+export const orderSchema = {
   type: 'object',
   properties: {
     id: { type: 'string' },

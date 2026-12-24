@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type pg from 'pg';
 import type { TokenUser } from '../auth.ts';
 import { inTransaction } from '../db.ts';
+import { addJob } from '../dispatch/queue.ts';
 import { AppError } from '../errors.ts';
 import type { Point } from '../schemas.ts';
 import { checkAccess, checkTransition, type OrderStatus } from './state.ts';
@@ -33,7 +34,7 @@ export interface Order {
 }
 
 // Postgres returns exact decimals as text, so total is cast to a plain number.
-const ORDER_COLUMNS = `
+export const ORDER_COLUMNS = `
   id, status, total::float8 AS total, paid_at IS NOT NULL AS paid, items, customer_id, restaurant_id, rider_id,
   json_build_object('lat', ST_Y(dropoff::geometry), 'lng', ST_X(dropoff::geometry)) AS dropoff,
   created_at, updated_at`;
@@ -150,6 +151,8 @@ export async function changeStatus(
       [id, next],
     );
     await addEvent(client, id, next, user.id);
+    // The worker finds a rider later. The restaurant does not wait for it.
+    if (next === 'READY') await addJob(client, id);
     return updated.rows[0]!;
   });
 }

@@ -31,6 +31,21 @@ Then open http://localhost:3000/docs for the API docs.
 
 Database changes live in [migrations/](migrations/README.md). They also run when the server starts.
 
+## Deploy
+
+Runs on Render's free plan, with a free Supabase database. [render.yaml](render.yaml) holds the settings.
+
+1. In Supabase, create a project in **Southeast Asia (Singapore)**, the same place as the server. Every
+   request makes several database calls, so a database far away makes the whole API slow.
+2. In Render, choose New > Blueprint and pick this repository.
+3. Enter `DATABASE_URL` and `PAYMENT_WEBHOOK_SECRET` when asked. [.env.example](.env.example) explains both.
+4. In GitHub, open Settings > Secrets and variables > Actions > Variables, and add `LIVE_URL`: the
+   Render address, without a `/` at the end.
+
+Render stops a free server after 15 minutes without a request. Two things prevent that: the server calls
+its own address every 10 minutes, and a [scheduled GitHub job](.github/workflows/keep-awake.yml) calls it too.
+Render gives 750 free hours a month and one server needs up to 744, so run no other free server there.
+
 ## Demo logins
 
 `customer@tomato.example`, `restaurant@tomato.example`, `rider@tomato.example` and
@@ -55,4 +70,4 @@ Database changes live in [migrations/](migrations/README.md). They also run when
 |---|---|---|
 | 22 Dec | Claude Code | Drafted the plan, architecture diagrams, project skeleton and first tests |
 | 23 Dec | Claude Code | Wrote the database setup, login and roles, test actors, orders, payment webhook and their tests |
-| 24 Dec | Claude Code | Wrote rider locations, the dispatch queue and worker, offers, and the race tests |
+| 24 Dec | Claude Code | Wrote rider locations, the dispatch queue and worker, offers, the race tests, and the Render setup |

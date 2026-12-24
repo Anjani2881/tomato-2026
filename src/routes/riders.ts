@@ -1,9 +1,11 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { requireRole } from '../auth.ts';
+import { acceptOffer, listOffers } from '../dispatch/offers.ts';
 import { AppError } from '../errors.ts';
 import { saveLocation } from '../riders/locations.ts';
 import { bearerAuth, errorResponses, type Point, pointSchema } from '../schemas.ts';
+import { orderSchema } from './orders.ts';
 
 const riderIdParams = {
   type: 'object',
@@ -42,5 +44,54 @@ export async function riderRoutes(app: FastifyInstance, { pool }: { pool: pg.Poo
       await saveLocation(pool, request.params.id, request.body);
       return { received: true };
     },
+  );
+
+  app.get<{ Params: { id: string } }>(
+    '/api/riders/:id/offers',
+    {
+      schema: {
+        tags: ['riders'],
+        summary: 'List the offers a rider can accept now',
+        security: bearerAuth,
+        params: riderIdParams,
+        response: {
+          200: {
+            type: 'object',
+            properties: {
+              offers: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: { offer_id: { type: 'string' }, order_id: { type: 'string' } },
+                },
+              },
+            },
+          },
+          ...errorResponses(400, 401, 403),
+        },
+      },
+    },
+    async (request) => ({ offers: await listOffers(pool, request.params.id) }),
+  );
+
+  app.post<{ Params: { id: string; offerId: string } }>(
+    '/api/riders/:id/offers/:offerId/accept',
+    {
+      schema: {
+        tags: ['riders'],
+        summary: 'Accept an offer',
+        description:
+          'An offer is open for 30 seconds, then the order goes to the next rider. ' +
+          'Accepting too late gives 409. Accepting the same offer twice is safe.',
+        security: bearerAuth,
+        params: {
+          type: 'object',
+          required: ['id', 'offerId'],
+          properties: { ...riderIdParams.properties, offerId: { type: 'string', format: 'uuid' } },
+        },
+        response: { 200: orderSchema, ...errorResponses(400, 401, 403, 404, 409) },
+      },
+    },
+    (request) => acceptOffer(pool, request.params.id, request.params.offerId),
   );
 }

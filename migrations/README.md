@@ -8,6 +8,7 @@ Every database change is a `.sql` file in this folder.
 | `002_orders.sql` | Orders and their history |
 | `003_payments.sql` | Payments |
 | `004_rider_locations.sql` | Last position of each rider |
+| `005_dispatch.sql` | Dispatch queue and offers |
 
 ## Add a change
 

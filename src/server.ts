@@ -1,15 +1,21 @@
 import { buildApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { createPool } from './db.ts';
+import { startWorker } from './dispatch/worker.ts';
 import { migrate } from './migrate.ts';
 
 const config = loadConfig();
 const pool = createPool(config.databaseUrl);
 const app = await buildApp(config, pool, { logger: true });
-app.addHook('onClose', () => pool.end());
 
 const applied = await migrate(pool);
 app.log.info({ applied }, 'database is up to date');
+
+const stopWorker = startWorker(pool, (error) => app.log.error(error, 'dispatch failed'));
+app.addHook('onClose', async () => {
+  await stopWorker();
+  await pool.end();
+});
 
 // Hosting platforms stop a server with SIGTERM. Finish open requests first.
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

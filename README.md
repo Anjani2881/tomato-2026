@@ -42,11 +42,12 @@ Database changes live in [migrations/](migrations/README.md). They also run when
 |---|---|
 | M1 Login, roles, validation, errors | Done |
 | M2 Orders and status changes | Done |
-| M3 Rider locations | Not started |
-| M4 Dispatch | Not started |
+| M3 Rider locations | Done |
+| M4 Dispatch | Done |
 | M5 Live tracking | Not started |
 | M6 Payment webhook | Done |
 | M7 AI support | Not started |
+| G1 Dispatch race tests | Done |
 
 ## AI usage log
 
@@ -54,3 +55,4 @@ Database changes live in [migrations/](migrations/README.md). They also run when
 |---|---|---|
 | 22 Dec | Claude Code | Drafted the plan, architecture diagrams, project skeleton and first tests |
 | 23 Dec | Claude Code | Wrote the database setup, login and roles, test actors, orders, payment webhook and their tests |
+| 24 Dec | Claude Code | Wrote rider locations, the dispatch queue and worker, offers, and the race tests |

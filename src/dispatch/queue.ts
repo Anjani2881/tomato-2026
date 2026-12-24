@@ -1,10 +1,15 @@
 import type pg from 'pg';
 
-// The job queue, kept in Postgres. Each function runs inside the caller's
-// transaction, so a job and the change that caused it are saved together.
+// The job queue, kept in Postgres. Changes run inside the caller's transaction,
+// so a job and the change that caused it are saved together.
 
 export async function addJob(client: pg.PoolClient, orderId: string) {
   await client.query('INSERT INTO dispatch_jobs (order_id) VALUES ($1)', [orderId]);
+}
+
+export async function hasDueJob(pool: pg.Pool): Promise<boolean> {
+  const { rowCount } = await pool.query('SELECT 1 FROM dispatch_jobs WHERE run_at <= now() LIMIT 1');
+  return rowCount === 1;
 }
 
 // Takes the job that has been due the longest. SKIP LOCKED passes over jobs that

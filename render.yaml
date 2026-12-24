@@ -1,0 +1,22 @@
+# Tells Render how to run this project: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: tomato-live
+    runtime: node
+    plan: free
+    region: singapore # Cannot be changed later. Keep the database in the same place.
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.12.0
+      - key: EVAL_ENABLED
+        value: 'true'
+      - key: JWT_SECRET
+        generateValue: true
+      # sync: false means Render asks for the value, so it is never in this file.
+      - key: DATABASE_URL
+        sync: false
+      - key: PAYMENT_WEBHOOK_SECRET
+        sync: false

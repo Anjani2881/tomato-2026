@@ -157,7 +157,8 @@ erDiagram
 |---|---|---|
 | Postgres for data and queue | One system to run; row locks prevent double assignment | Slower than Redis at very high ping rates |
 | Keep only each rider's last position | One small row per rider, fast nearest search | No route history |
-| Workers check the queue every half second | Simple, and nothing is missed after a restart | Up to half a second of delay |
+| The worker checks the queue every second | Simple, and nothing is missed after a restart | Up to a second of delay |
 | Stop looking for a rider after 30 minutes | Old orders don't take riders from new ones | Someone must handle those orders by hand |
 | SSE, not WebSocket | Tracking is one-way and works over plain HTTP | Clients can't send on the same connection |
+| Free hosting, kept awake by regular calls | Costs nothing, and dispatch keeps running | If it ever does stop, waking up takes about a minute |
 | One server | Simple to deploy and explain | Live events need a shared channel before adding a second server |

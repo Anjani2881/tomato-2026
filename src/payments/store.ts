@@ -1,5 +1,4 @@
 import type pg from 'pg';
-import { inTransaction } from '../db.ts';
 import { AppError } from '../errors.ts';
 
 export interface Payment {
@@ -12,31 +11,31 @@ export interface Payment {
 export async function recordPayment(pool: pg.Pool, payment: Payment): Promise<boolean> {
   const { eventId, orderId, amount } = payment;
 
-  return inTransaction(pool, async (client) => {
-    const { rows } = await client.query<{ correct: boolean }>(
-      'SELECT total = $2::numeric AS correct FROM orders WHERE id = $1 FOR UPDATE',
-      [orderId, amount],
-    );
-    const order = rows[0];
-    if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'This order does not exist');
+  const { rows } = await pool.query<{ correct: boolean; seen: boolean }>(
+    `SELECT total = $2::numeric AS correct,
+            EXISTS (SELECT 1 FROM payment_events WHERE id = $3) AS seen
+     FROM orders WHERE id = $1`,
+    [orderId, amount, eventId],
+  );
+  const order = rows[0];
+  if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'This order does not exist');
+  if (order.seen) return false;
+  if (!order.correct) {
+    throw new AppError(422, 'AMOUNT_MISMATCH', 'The amount does not match the order total');
+  }
 
-    const saved = await client.query(
-      `INSERT INTO payment_events (id, order_id, amount) VALUES ($1, $2, $3)
-       ON CONFLICT (id) DO NOTHING`,
-      [eventId, orderId, amount],
-    );
-    if (saved.rowCount === 0) return false;
-
-    // Throwing undoes the insert above, so a wrong amount leaves nothing behind.
-    if (!order.correct) {
-      throw new AppError(422, 'AMOUNT_MISMATCH', 'The amount does not match the order total');
-    }
-
-    // Keep the first payment time if a second payment arrives.
-    await client.query(
-      'UPDATE orders SET paid_at = COALESCE(paid_at, now()), updated_at = now() WHERE id = $1',
-      [orderId],
-    );
-    return true;
-  });
+  // One statement, so the event and the payment are saved together. If the same
+  // event arrives twice at once, only one insert succeeds and the other does nothing.
+  // Keep the first payment time if a second payment arrives.
+  const paid = await pool.query(
+    `WITH saved AS (
+       INSERT INTO payment_events (id, order_id, amount) VALUES ($1, $2, $3)
+       ON CONFLICT (id) DO NOTHING
+       RETURNING order_id
+     )
+     UPDATE orders SET paid_at = COALESCE(paid_at, now()), updated_at = now()
+     FROM saved WHERE orders.id = saved.order_id`,
+    [eventId, orderId, amount],
+  );
+  return paid.rowCount === 1;
 }
